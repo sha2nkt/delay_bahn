@@ -121,11 +121,11 @@ const I18N = {
     heroHeadline: "Setz auf den pünktlicheren Zug.",
     heroClaimLate: "Verspätete Züge bleiben verspätet.",
     heroClaimPunctual: "Pünktliche Züge bleiben pünktlich.",
-    heroSubScope: "42.003 Züge im September und Oktober 2026 verglichen:",
-    heroSubFinding: "Wer im September zu spät kam, kam auch im Oktober zu spät.",
+    heroSubScope: "41.681 Züge im Oktober und November 2026 verglichen:",
+    heroSubFinding: "Wer im Oktober zu spät kam, kam auch im November zu spät.",
     chartSwitchLabel: "Daten ansehen",
-    chartAlt: "Verspätete Züge bleiben verspätet: Züge, die im September verspätet waren, waren es auch im Oktober.",
-    violinAlt: "Pünktlich bleibt pünktlich, verspätet bleibt verspätet: Züge, gruppiert nach ihrer September-Verspätung, zeigen im Oktober dieselbe Rangfolge.",
+    chartAlt: "Verspätete Züge bleiben verspätet: Züge, die im Oktober verspätet waren, waren es auch im November.",
+    violinAlt: "Pünktlich bleibt pünktlich, verspätet bleibt verspätet: Züge, gruppiert nach ihrer Oktober-Verspätung, zeigen im November dieselbe Rangfolge.",
     chartScatter: "Punktwolke",
     chartViolin: "Verteilung",
     favAdd: "Zu Favoriten hinzufügen",
@@ -497,11 +497,11 @@ const I18N = {
     heroHeadline: "Choose the train with the better track record.",
     heroClaimLate: "Late trains stay late.",
     heroClaimPunctual: "Punctual trains stay punctual.",
-    heroSubScope: "42,003 trains compared across September and October 2026",
-    heroSubFinding: "the ones that ran late in September ran late again in October.",
+    heroSubScope: "41,681 trains compared across October and November 2026",
+    heroSubFinding: "the ones that ran late in October ran late again in November.",
     chartSwitchLabel: "See the data",
-    chartAlt: "Delayed trains stay delayed: trains that ran late in September also ran late in October.",
-    violinAlt: "Punctual stays punctual, late stays late: trains grouped by their September delay show the same ranking in October.",
+    chartAlt: "Delayed trains stay delayed: trains that ran late in October also ran late in November.",
+    violinAlt: "Punctual stays punctual, late stays late: trains grouped by their October delay show the same ranking in November.",
     chartScatter: "Scatter",
     chartViolin: "Distribution",
     favAdd: "Add to favourites",
@@ -970,8 +970,8 @@ function reasonText(code) {
 }
 
 const chartSrcs = {
-  scatter: { de: "/delay-correlation.svg?v=8", en: "/delay-correlation-en.svg?v=8", alt: "chartAlt" },
-  violin: { de: "/delay-violin.svg?v=7", en: "/delay-violin-en.svg?v=7", alt: "violinAlt" },
+  scatter: { de: "/delay-correlation.svg?v=9", en: "/delay-correlation-en.svg?v=9", alt: "chartAlt" },
+  violin: { de: "/delay-violin.svg?v=8", en: "/delay-violin-en.svg?v=8", alt: "violinAlt" },
 };
 
 function updateChartImg() {

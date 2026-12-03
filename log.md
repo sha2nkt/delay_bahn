@@ -2547,3 +2547,9 @@ Append-only. Add new entries at the bottom with a date heading; never edit or de
 - Busters: `app.js?v=182`, `style.css?v=152`, `SHELL_VERSION` v147. Live pins were 181 / 151 / v146; no branch or worktree held a higher number.
 - Verified: headless Chrome against a local run, DE and EN at 1280 px and 390 px: dialog opens, no scrolling inside it, no horizontal overflow. 347 tests green; `node --check` clean on app.js.
 - Known limits: reporting on the map page is two taps (Report, then the ticket-inspection tile) and the copy names only the first. At 390 px the pill on the picture sits close to the "Fahrkartenkontrolle gemeldet" tag without touching it. Still not verified that an inspection can be reported on an S-Bahn run.
+
+## 2026-12-03 — Automated monthly graph refresh (October–November 2026)
+
+- pipeline/update_monthly_graphs.py (cron): homepage scatter + violin SVGs regenerated from data-2026-10 and data-2026-11 parquets; 41,681 qualifying trains.
+- Month strings and train count patched in app.js, index.html fallbacks; SVG busters, app.js?v=183 and sw.js SHELL_VERSION bumped.
+- Deployed to delaybahn.com and /health verified by the same run.
