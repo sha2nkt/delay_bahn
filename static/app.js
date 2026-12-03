@@ -398,6 +398,14 @@ const I18N = {
     launchEasyF3: "Du holst dir dein Geld zurück",
     launchEasyRally: "Macht Verspätungen teuer!",
     launchEasyHint: "Fahrt suchen, dann auf diesen Knopf tippen:",
+    launchSbahnTitle: "Jetzt auch S-Bahn live",
+    launchSbahnLead: "Deine S-Bahn in Echtzeit auf der Karte",
+    launchSbahnTag: "Fahrkartenkontrolle gemeldet",
+    launchSbahnF1: "S-Bahn live verfolgen",
+    launchSbahnF1Text: "Alle Linien deiner Stadt, jede Bahn in Echtzeit.",
+    launchSbahnF2: "Fahrkartenkontrolle melden",
+    launchSbahnF2Text: "Ein Tipp im Zug genügt: Er blinkt rot-blau für alle, die ihn verfolgen.",
+    launchSbahnCta: "S-Bahn live ansehen",
     launchClose: "Schließen",
     reportBellTitle: "Entschädigungs-Erinnerung nach der Fahrt erhalten",
     reportBellOnTitle: "Report bestellt – zum Abbestellen klicken",
@@ -763,6 +771,14 @@ const I18N = {
     launchEasyF3: "You get your money back",
     launchEasyRally: "Make delays expensive!",
     launchEasyHint: "Search your trip, then tap this button:",
+    launchSbahnTitle: "S-Bahn is live now",
+    launchSbahnLead: "Your S-Bahn in real time on the map",
+    launchSbahnTag: "Ticket inspection reported",
+    launchSbahnF1: "Track the S-Bahn live",
+    launchSbahnF1Text: "Every line in your city, every train in real time.",
+    launchSbahnF2: "Report a ticket inspection",
+    launchSbahnF2Text: "One tap on board: the train flashes red and blue for everyone following it.",
+    launchSbahnCta: "See the S-Bahn live",
     launchClose: "Close",
     reportBellTitle: "Get a compensation reminder after your journey",
     reportBellOnTitle: "Report ordered – click to cancel",
@@ -4884,9 +4900,11 @@ const LAUNCHES = {
   trainMap: { modal: "launch-modal", seenKey: "launchTrainMapSeen", event: "launch-train-map" },
   compReminder: { modal: "launch-comp-modal", seenKey: "launchCompReminderSeen", event: "launch-comp-reminder" },
   easyApply: { modal: "launch-easy-modal", seenKey: "launchEasyApplySeen", event: "launch-easy-apply" },
+  // an id the map page does not know opens the S-Bahn network nearest to the reader
+  sbahn: { modal: "launch-sbahn-modal", seenKey: "launchSbahnSeen", event: "launch-sbahn", query: "?sbahn=auto" },
 };
-// the compensation page announces its own claim form; every other page the reminder
-const ACTIVE_LAUNCH = PAST_PAGE ? "easyApply" : "compReminder";
+// the compensation page announces its own claim form; every other page the S-Bahn view
+const ACTIVE_LAUNCH = PAST_PAGE ? "easyApply" : "sbahn";
 
 (function initLaunchModal() {
   const launch = LAUNCHES[ACTIVE_LAUNCH];
@@ -4905,7 +4923,7 @@ const ACTIVE_LAUNCH = PAST_PAGE ? "easyApply" : "compReminder";
   // the dialog box itself has no padding, so a click landing on it is the backdrop
   modal.addEventListener("click", (e) => { if (e.target === modal) close("backdrop"); });
   modal.querySelectorAll(".launch-go").forEach((a) => {
-    a.href = state.lang === "en" ? "/en/where-is-my-train" : "/wo-ist-mein-zug";
+    a.href = (state.lang === "en" ? "/en/where-is-my-train" : "/wo-ist-mein-zug") + (launch.query || "");
     a.addEventListener("click", () => close("open"));
   });
   // steps that show the card's button itself: data-i18n would flatten the svg to text

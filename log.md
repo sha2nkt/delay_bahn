@@ -2526,3 +2526,15 @@ Append-only. Add new entries at the bottom with a date heading; never edit or de
 - Installed on ps083 by copying the script to `~/.local/bin/delaybahn-watchdog.sh`.
 - Known limit: the 2026-11-27 incident was about one slow request in ten on the server itself, so a repeat may stay under 5 of 10. The tunnel's failed-request count separates the two states better (75-155 an hour then, 3-10 an hour on a normal day) and is the candidate for the paging signal; not built.
 - The leftover stalls themselves: see the map package's log of this date.
+
+## 2026-12-03 — Homepage launch announcement: S-Bahn live and the ticket-inspection flash
+
+- The homepage's one-time dialog now announces the S-Bahn view and the ticket-inspection report ("Jetzt auch S-Bahn live" / "S-Bahn is live now"); it takes the place of the compensation reminder announcement. The compensation page keeps its Easy apply dialog. Placement, audience, picture and headline were the user's choices.
+- New dialog `#launch-sbahn-modal` with its own `LAUNCHES.sbahn` entry (`launchSbahnSeen`, Umami event `launch-sbahn`), so everyone sees it once, including people who closed the train-map dialog. The train-map and compensation dialogs stay in the markup; `ACTIVE_LAUNCH` switches back.
+- Picture: `static/launch-sbahn.webp`, a still of the München network from the live map (taken 02:24, eight trains), with the map page's followed-train marker drawn over a real train in CSS: red disc, ring flashing red then blue as `.train-marker.inspector` does there (`launch-pulse` + `launch-lights`), under a "Fahrkartenkontrolle gemeldet" tag. Reduced motion: a still blue ring.
+- Body: two cards, "S-Bahn live verfolgen" with München's line chips in their colours and a highlighted "Fahrkartenkontrolle melden" with a small flashing dot; one button.
+- The button and the picture open `/wo-ist-mein-zug?sbahn=auto` (`/en/where-is-my-train?sbahn=auto`): an id the map page does not know falls through to the network nearest the reader or the one last opened. `LAUNCHES` entries can carry a `query` for this.
+- Busters: `app.js?v=181`, `style.css?v=151`, `SHELL_VERSION` v146. Live pins were 180 / 150 / v144; the uncommitted first-load-speed worktree holds v145, so that number is skipped.
+- Verified: headless Chrome against a local run, DE and EN at 1280 px and 390 px: dialog opens, no scrolling inside it, no horizontal overflow, the tag inside the picture, button href per language, both ring colours captured by pinning the animation clock; reduced motion gives no animation and a blue ring; "Später" stores the seen key and a reload stays closed; `/entschaedigung` still opens the Easy apply dialog. `?sbahn=auto` checked on the live map page (opened S-Bahn Rhein-Ruhr). 347 tests green; `node --check` clean on app.js and sw.js.
+- Not verified: that a ticket inspection can be reported on an S-Bahn run; the copy says "im Zug" / "on board" and does not promise it for the S-Bahn.
+- Known limit: the still is a night-time one. A daytime retake needs the marker's `left`/`top` in `.launch-train` reset onto a train, and a new file name since launch images carry no `?v=`.

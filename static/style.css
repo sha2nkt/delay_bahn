@@ -952,6 +952,48 @@ button.launch-cta { width: 100%; border: 0; font-family: inherit; cursor: pointe
 }
 .launch-start-hint { margin-top: 14px; font-size: 13.5px; color: var(--text-muted); }
 .launch-start .claim-btn { margin-top: 16px; font-size: 16px; padding: 9px 22px; }
+/* the S-Bahn announcement: the map page's followed-train marker on the still,
+   its ring flashing as it does there once an inspector is reported */
+.launch-hero { position: relative; overflow: hidden; }
+.launch-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.launch-chips b {
+  padding: 1px 6px; border-radius: 5px; background: var(--c); color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 1.45;
+}
+.launch-train { position: absolute; left: 42.7%; top: 50.2%; width: 30px; height: 30px; margin: -15px 0 0 -15px; }
+.launch-train-body {
+  position: absolute; inset: 0; border-radius: 50%; background: var(--brand-red);
+  border: 3px solid #fff; box-shadow: 0 1px 6px rgba(40, 45, 55, .45);
+  display: flex; align-items: center; justify-content: center; transform: rotate(-80deg);
+}
+.launch-train-pulse {
+  position: absolute; inset: -6px; border-radius: 50%; border: 3px solid #ff0000;
+  animation: launch-pulse .6s ease-out infinite, launch-lights 1.2s steps(1) infinite;
+}
+@keyframes launch-pulse { 0% { transform: scale(.7); opacity: .7; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes launch-lights { 0% { border-color: #ff0000; } 50% { border-color: #0057ff; } }
+.launch-train-tag {
+  position: absolute; left: 50%; bottom: calc(100% + 14px); transform: translateX(-50%);
+  padding: 4px 10px; border-radius: 999px; background: #fff; color: var(--text);
+  font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 8px rgba(40, 45, 55, .3);
+}
+.launch-feats { list-style: none; margin: 14px 0 0; padding: 0; }
+.launch-feat {
+  display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 10px 12px;
+  border: 1px solid var(--gray-border); border-radius: 10px; font-size: 13.5px; line-height: 1.4; color: var(--text-muted);
+}
+.launch-feat strong { display: block; font-size: 15px; color: var(--text); }
+.launch-feat-alert { border-color: #0057ff; background: #f2f6ff; }
+.launch-feat-icon { flex: none; width: 30px; height: 30px; }
+.launch-feat-s {
+  display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: #008d4f; color: #fff; font-size: 18px; font-weight: 700;
+}
+.launch-train-mini { position: relative; left: auto; top: auto; margin: 0; transform: scale(.74); }
+.launch-train-mini .launch-train-body { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .launch-train-pulse { animation: none; border-color: #0057ff; }
+}
 .launch-later {
   display: block; margin: 8px auto 0; background: none; border: none; font: inherit;
   font-size: 13.5px; color: var(--text-muted); cursor: pointer; padding: 6px 12px; border-radius: 6px;

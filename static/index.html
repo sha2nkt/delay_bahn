@@ -66,7 +66,7 @@ try {
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="DelayBahn">
-<link rel="stylesheet" href="/style.css?v=150">
+<link rel="stylesheet" href="/style.css?v=151">
 <script defer src="/stats/script.js" data-website-id="399cef62-4667-4458-a173-06435e9d76aa" data-host-url="https://delaybahn.com/stats"></script>
 </head>
 <body>
@@ -506,6 +506,34 @@ try {
     <button class="launch-later" type="button" data-i18n="launchLater">Später</button>
   </div>
 </dialog>
+<dialog id="launch-sbahn-modal" class="claim-modal launch-modal" aria-labelledby="launch-sbahn-title">
+  <button class="claim-modal-close launch-close" type="button" data-i18n-aria="launchClose" data-i18n-title="launchClose" aria-label="Schließen">✕</button>
+  <a class="launch-shot launch-hero launch-go" href="/wo-ist-mein-zug?sbahn=auto">
+    <img src="/launch-sbahn.webp" width="1440" height="813" alt="" loading="lazy">
+    <span class="launch-train" aria-hidden="true">
+      <span class="launch-train-tag" data-i18n="launchSbahnTag">Fahrkartenkontrolle gemeldet</span>
+      <span class="launch-train-pulse"></span>
+      <span class="launch-train-body"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-7 6 7"/></svg></span>
+    </span>
+  </a>
+  <div class="launch-body">
+    <span class="launch-badge" data-i18n="launchBadge">Neu</span>
+    <h2 id="launch-sbahn-title" class="launch-title" data-i18n="launchSbahnTitle">Jetzt auch S-Bahn live</h2>
+    <p class="launch-lead" data-i18n="launchSbahnLead">Deine S-Bahn in Echtzeit auf der Karte</p>
+    <ul class="launch-feats">
+      <li class="launch-feat">
+        <span class="launch-feat-icon launch-feat-s" aria-hidden="true">S</span>
+        <span><strong data-i18n="launchSbahnF1">S-Bahn live verfolgen</strong><span data-i18n="launchSbahnF1Text">Alle Linien deiner Stadt, jede Bahn in Echtzeit.</span><span class="launch-chips" aria-hidden="true"><b style="--c:#16C0E9">S1</b><b style="--c:#71BF44">S2</b><b style="--c:#7B107D">S3</b><b style="--c:#EE1C25">S4</b><b style="--c:#008A51">S6</b><b style="--c:#963833">S7</b><b style="--c:#000">S8</b></span></span>
+      </li>
+      <li class="launch-feat launch-feat-alert">
+        <span class="launch-feat-icon launch-train launch-train-mini" aria-hidden="true"><span class="launch-train-pulse"></span><span class="launch-train-body"></span></span>
+        <span><strong data-i18n="launchSbahnF2">Fahrkartenkontrolle melden</strong><span data-i18n="launchSbahnF2Text">Ein Tipp im Zug genügt: Er blinkt rot-blau für alle, die ihn verfolgen.</span></span>
+      </li>
+    </ul>
+    <a class="claim-modal-go launch-cta launch-go" href="/wo-ist-mein-zug?sbahn=auto" data-i18n="launchSbahnCta">S-Bahn live ansehen</a>
+    <button class="launch-later" type="button" data-i18n="launchLater">Später</button>
+  </div>
+</dialog>
 <dialog id="launch-modal" class="claim-modal launch-modal" aria-labelledby="launch-title">
   <button class="claim-modal-close launch-close" type="button" data-i18n-aria="launchClose" data-i18n-title="launchClose" aria-label="Schließen">✕</button>
   <a class="launch-shot launch-go" href="/wo-ist-mein-zug"><img src="/launch-train-map.webp" width="1200" height="464" alt="" loading="lazy"></a>
@@ -854,7 +882,7 @@ try {
   <p class="footer-disclaimer"><span data-nosnippet data-i18n="footerDisclaimer">DelayBahn ist ein unabhängiges Projekt und steht in keiner Verbindung zur Deutsche Bahn AG. „DB“ und „Deutsche Bahn“ sind Marken der Deutsche Bahn AG.</span></p>
   <p class="footer-copyright">Copyright © 2026 Shashank Tripathi</p>
 </footer>
-<script src="/app.js?v=180"></script>
+<script src="/app.js?v=181"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
