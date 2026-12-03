@@ -977,6 +977,23 @@ button.launch-cta { width: 100%; border: 0; font-family: inherit; cursor: pointe
   padding: 4px 10px; border-radius: 999px; background: #fff; color: var(--text);
   font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 8px rgba(40, 45, 55, .3);
 }
+/* the map page's Report pill: where it sits on the map, and again in the sentence that names it */
+.launch-report {
+  display: inline-flex; align-items: center; gap: 4px; padding: 0 9px 0 5px; border-radius: 999px;
+  background: #fff; color: #222; font-size: 12.5px; font-weight: 600; line-height: 22px;
+  box-shadow: 0 0 0 1.5px rgba(0,0,0,.14); vertical-align: middle; white-space: nowrap;
+}
+.launch-report svg { flex: none; width: 16px; height: 16px; }
+.launch-report-map {
+  position: absolute; top: 58px; right: 12px; gap: 7px; padding: 0 14px 0 7px;
+  font-size: 14px; line-height: 36px; box-shadow: 0 0 0 2px rgba(0,0,0,.1);
+}
+.launch-report-map svg { width: 22px; height: 22px; }
+.launch-report-map::after {
+  content: ""; position: absolute; inset: -5px; border-radius: 999px; border: 3px solid var(--brand-red);
+  animation: launch-report-ring 1.6s ease-out infinite;
+}
+@keyframes launch-report-ring { 0% { transform: scale(.94); opacity: 1; } 70%, 100% { transform: scale(1.14); opacity: 0; } }
 .launch-feats { list-style: none; margin: 14px 0 0; padding: 0; }
 .launch-feat {
   display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 10px 12px;
@@ -993,6 +1010,7 @@ button.launch-cta { width: 100%; border: 0; font-family: inherit; cursor: pointe
 .launch-train-mini .launch-train-body { transform: none; }
 @media (prefers-reduced-motion: reduce) {
   .launch-train-pulse { animation: none; border-color: #0057ff; }
+  .launch-report-map::after { animation: none; }
 }
 .launch-later {
   display: block; margin: 8px auto 0; background: none; border: none; font: inherit;
