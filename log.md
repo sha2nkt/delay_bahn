@@ -2562,3 +2562,9 @@ Append-only. Add new entries at the bottom with a date heading; never edit or de
 - Busters: `claim.css?v=38`, `claim.js?v=71`. Live pins were 36 / 70; 37 was used only locally and is skipped. Neither file is in the service worker's precache, so no `SHELL_VERSION` bump.
 - Verified: the block rendered in headless Chrome with the real stylesheets at 760 px; `node --check` clean on claim.js.
 - Not verified: the full page in a running app, a phone, and that the Datenschutz page says the same about this flow.
+
+## 2026-12-04 — Easy apply data notice: "Claude AI model"
+
+- The notice's second line now ends "… photos (JPG, PNG) by Anthropic's Claude AI model." / "… Fotos (JPG, PNG) von Anthropics KI-Modell Claude." The user's wording; nothing else changed.
+- Buster: `claim.js?v=72` (live was 71); claim.css stays at 38.
+- Verified: `node --check` clean on claim.js. Not viewed in a browser.
