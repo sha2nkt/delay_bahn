@@ -2553,3 +2553,12 @@ Append-only. Add new entries at the bottom with a date heading; never edit or de
 - pipeline/update_monthly_graphs.py (cron): homepage scatter + violin SVGs regenerated from data-2026-10 and data-2026-11 parquets; 41,681 qualifying trains.
 - Month strings and train count patched in app.js, index.html fallbacks; SVG busters, app.js?v=183 and sw.js SHELL_VERSION bumped.
 - Deployed to delaybahn.com and /health verified by the same run.
+
+## 2026-12-04 — Easy apply: data notice above the ticket upload
+
+- Step 1 of the claim form shows a notice directly under "Dein Ticket" / "Your ticket", above the upload box: "Deine Daten bleiben auf deinem Gerät. DelayBahn speichert nichts." / "Your data stays on your device. DelayBahn stores nothing." and below it "PDF-Tickets werden automatisch auf deinem Gerät gelesen, Fotos (JPG, PNG) von Anthropics Claude." / "PDF tickets are read automatically on your device, photos (JPG, PNG) by Anthropic's Claude." Wording and placement were the user's.
+- `.claim-privacy` in claim.css: white box, green left edge, lock icon (inline SVG), bold first line. Strings `privacyDevice` and `privacyPhoto` in claim.js.
+- The statement was checked against the code before shipping: claim.js sends nothing of the form or a PDF ticket to the server; a photo goes through `/api/claim/read-ticket` to the reader in memory and `app/claim.py` writes nothing and logs only the error type; the feedback box on this page sends no screenshot. Next to the claim, and outside the sentence as the user reads it: the account needed for the download and the photo reader (Firebase), anonymous Umami event names, the reader's own retention at Anthropic, and the device-side "remember my details" and login-detour draft.
+- Busters: `claim.css?v=38`, `claim.js?v=71`. Live pins were 36 / 70; 37 was used only locally and is skipped. Neither file is in the service worker's precache, so no `SHELL_VERSION` bump.
+- Verified: the block rendered in headless Chrome with the real stylesheets at 760 px; `node --check` clean on claim.js.
+- Not verified: the full page in a running app, a phone, and that the Datenschutz page says the same about this flow.

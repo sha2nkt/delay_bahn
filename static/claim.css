@@ -111,6 +111,13 @@
 .claim-drop-main { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .claim-drop-sub { font-size: 12.5px; color: var(--text-muted); }
 .claim-drop:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
+.claim-privacy {
+  display: flex; align-items: flex-start; gap: 12px; margin-top: 4px; padding: 12px 14px;
+  border: 1px solid var(--gray-border); border-left: 3px solid var(--green); border-radius: 8px; background: #fff;
+}
+.claim-privacy svg { flex: none; margin-top: 1px; color: var(--green); }
+.claim-privacy p { font-size: 13.5px; line-height: 1.45; color: var(--text-muted); }
+.claim-privacy strong { display: block; font-size: 14.5px; color: var(--text); margin-bottom: 2px; }
 /* "or": a word on a rule between the upload and the typed-in fields */
 .claim-or { display: flex; align-items: center; gap: 12px; margin-top: 18px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .claim-or::before, .claim-or::after { content: ""; flex: 1; border-top: 1px solid var(--gray-border); }
