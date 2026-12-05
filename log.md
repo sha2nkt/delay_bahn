@@ -2568,3 +2568,13 @@ Append-only. Add new entries at the bottom with a date heading; never edit or de
 - The notice's second line now ends "… photos (JPG, PNG) by Anthropic's Claude AI model." / "… Fotos (JPG, PNG) von Anthropics KI-Modell Claude." The user's wording; nothing else changed.
 - Buster: `claim.js?v=72` (live was 71); claim.css stays at 38.
 - Verified: `node --check` clean on claim.js. Not viewed in a browser.
+
+## 2026-12-05 — Compensation check: "Data available" range as a pill
+
+- The date range beside the "Delay check for past journeys" title was 12 px muted text and read as a footnote. It is now a neutral pill: grey fill, hairline border, a small calendar icon (inline SVG), the label muted and the dates in the normal text colour at weight 600 with tabular numerals. The user chose the pill over bold-dates-only and an own line above the form.
+- `.past-banner` aligns its row on the centre instead of the baseline: with baseline alignment the padded pill sat above the title's midline and the back link below it. The lead sentence is its own wrapped line and is unaffected.
+- `.past-coverage` keeps the back link pushed right with `margin-right: auto` instead of `flex: 1`, so the pill is as wide as its text. On phones it wraps to its own line under the title.
+- Busters: `style.css?v=153`, `SHELL_VERSION` v149. Live pins were 152 / v148; no branch or worktree held a higher number. app.js stays at 183.
+- Verified: the banner rendered in headless Chrome with the real stylesheet at 900 px and 500 px, 2x zoom.
+- Not verified: the full page in a running app, German wording width, a real phone.
+- Found, not changed: the "check back on <date>" message for a date after the window names the day after the journey, although live lookups answer on the journey day itself; it also does not point to the reminder bell.
