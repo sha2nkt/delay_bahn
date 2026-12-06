@@ -79,6 +79,7 @@ const I18N = {
     claimPctMinTooltip: (min) => `Auch pünktlich kommt die Weiterfahrt ${min} min nach der gebuchten Ankunft an`,
     claimNew: "Neu",
     claimNone: "Keine Entschädigung (unter 60 min)",
+    claimAnyway: "Trotzdem beantragen",
     claimCanceled: "Ausgefallen – Anspruch prüfen →",
     claimMissed: "Anschluss verpasst – Anspruch prüfen →",
     claimAltPre: "Ticket nicht im DB-Konto?",
@@ -196,6 +197,7 @@ const I18N = {
     claimPctMinTooltip: (min) => `Even on time, the onward journey arrives ${min} min after the booked arrival`,
     claimNew: "New",
     claimNone: "No compensation (under 60 min)",
+    claimAnyway: "Apply anyway",
     claimCanceled: "Cancelled – check your claim →",
     claimMissed: "Missed connection – check your claim →",
     claimAltPre: "Ticket not in your DB account?",
@@ -573,6 +575,14 @@ function buildCheck(data, trip) {
     verdict = document.createElement("span");
     verdict.className = "claim-none";
     verdict.textContent = pct === 0 ? t("claimNone") : data.pending ? t("claimPending") : t("noData");
+    if (pct === 0) {
+      const link = document.createElement("button");
+      link.type = "button";
+      link.className = "claim-anyway";
+      link.textContent = t("claimAnyway");
+      link.addEventListener("click", () => openClaimModal(data, trip.dticket));
+      verdict.append(link);
+    }
   }
   const top = document.createElement("div");
   top.className = "trip-check-verdict";

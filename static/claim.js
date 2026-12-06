@@ -686,6 +686,10 @@ function renderTrip() {
 const tripKey = () => JSON.stringify(["f-from", "f-to", "f-date", "f-dep", "f-arr", "f-trains", "f-act-date", "f-act-arr", "f-act-trains", "f-missed-at"]
   .map(val).concat($("r-missed").checked, $("r-cancel").checked));
 
+// DelayBahn's own page goes into the packet only while the form still says what the record
+// says: once the visitor corrects the trip, that page would argue against their claim
+const proofStands = () => !!record && record.key === tripKey();
+
 function legRows(into, legs) {
   legs.forEach((leg, i) => {
     const row = document.createElement("div");
@@ -1404,7 +1408,7 @@ async function buildPacket() {
     await add();
     groups.push({ label, from, count: sheets.length - from });
   };
-  if (record) await group(t("sheetRecord"), async () => { await recordPage(PDFLib, doc); sheets.push(t("sheetRecord")); });
+  if (proofStands()) await group(t("sheetRecord"), async () => { await recordPage(PDFLib, doc); sheets.push(t("sheetRecord")); });
   if (ticket) await group(t("sheetTicket"), () => attach(PDFLib, doc, ticket.file, sheets, t("sheetTicket")));
   for (const cost of costs) {
     const label = t("sheetReceipt", t(cost.kind));
@@ -1417,7 +1421,7 @@ async function buildPacket() {
 // the frames of the documents to come, shown while the packet is built
 function waitingSheets() {
   const labels = [[t("sheetFormAll"), true]];
-  if (record) labels.push([t("sheetRecord")]);
+  if (proofStands()) labels.push([t("sheetRecord")]);
   if (ticket) labels.push([t("sheetTicket")]);
   costs.forEach((cost) => { if (cost.file) labels.push([t("sheetReceipt", t(cost.kind))]); });
   const sheets = labels.map(([text, stack]) => {

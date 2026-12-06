@@ -329,6 +329,7 @@ const I18N = {
     claimPctMinTooltip: (min) => `Auch pünktlich kommt die Weiterfahrt ${min} min nach der gebuchten Ankunft an`,
     claimNew: "Neu",
     claimNone: "Keine Entschädigung (unter 60 min)",
+    claimAnyway: "Trotzdem beantragen",
     claimCanceled: "Ausgefallen – Anspruch prüfen →",
     claimMissed: "Anschluss verpasst – Anspruch prüfen →",
     claimAltPre: "Ticket nicht im DB-Konto?",
@@ -704,6 +705,7 @@ const I18N = {
     claimPctMinTooltip: (min) => `Even on time, the onward journey arrives ${min} min after the booked arrival`,
     claimNew: "New",
     claimNone: "No compensation (under 60 min)",
+    claimAnyway: "Apply anyway",
     claimCanceled: "Cancelled – check your claim →",
     claimMissed: "Missed connection – check your claim →",
     claimAltPre: "Ticket not in your DB account?",
@@ -3547,6 +3549,15 @@ function populateClaimModal() {
   form.href = state.lang === "en" ? "/en/claim" : "/antrag";
 }
 
+function claimAnywayLink(open) {
+  const link = document.createElement("button");
+  link.type = "button";
+  link.className = "claim-anyway";
+  link.textContent = t("claimAnyway");
+  link.addEventListener("click", (e) => { e.stopPropagation(); open(); });
+  return link;
+}
+
 function openClaimModal(journey) {
   state.claimJourney = journey;
   populateClaimModal();
@@ -4545,6 +4556,8 @@ function render() {
         action.textContent = pct === 0 ? t("claimNone")
           : journey.pending ? t("claimPending")
           : t("noData");
+        // our record can be minutes off: the visitor who knows better still gets to the form
+        if (pct === 0) action.append(claimAnywayLink(() => openClaimModal(journey)));
       }
       // the bookmark files the past journey under Meine Fahrten, as on the forecast page
       const bookSlot = document.createElement("div");

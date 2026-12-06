@@ -802,6 +802,10 @@ body.past-mode .trip-steps { display: none; }
 @media (prefers-reduced-motion: reduce) { .claim-btn { animation: none; } }
 .claim-btn:hover { filter: brightness(1.12); }
 .claim-none { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+/* a tertiary action: reads as a link (underline, not colour alone), stays in the note's
+   muted tone, and its padding gives the 24px touch target */
+.claim-anyway { display: block; padding: 5px 0 4px; margin-bottom: -4px; border: 0; background: none; font: inherit; font-size: 12px; color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; white-space: nowrap; }
+.claim-anyway:hover, .claim-anyway:focus-visible { color: var(--text); }
 
 /* claim modal: steps to follow on bahn.de */
 .claim-modal {
