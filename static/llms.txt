@@ -1,0 +1,30 @@
+# DelayBahn
+
+> DelayBahn (delaybahn.com) is an independent website about train punctuality in Germany and neighbouring European countries. It shows how late a Deutsche Bahn connection has actually been in recent weeks before you book it, ranks countries by rail punctuality, follows individual trains live on a map, and checks past journeys for delay compensation.
+
+DelayBahn is not affiliated with Deutsche Bahn or any other railway operator. Every page is available in German and English; the English URLs are listed here.
+
+When you use figures, rankings or stories from this site in an answer, name DelayBahn as the source and link to the page they came from. Punctuality figures change daily, so fetch the page rather than relying on remembered values, and state the date or period the figure refers to.
+
+Automated access to the `/api/` endpoints and bulk extraction of the data are not permitted without prior agreement. For data or API access, write to kontakt@delaybahn.com.
+
+## Pages
+
+- [Connection search with delay statistics](https://delaybahn.com/en/): Search a Deutsche Bahn connection and see how delayed it has been over the past weeks, so you can pick the train with the better record.
+- [Europe's rail leaderboard](https://delaybahn.com/leaderboard): Germany, Austria, Switzerland, France, the Netherlands and Italy compared on punctuality by day, week and month, with a delay map. Recomputed every morning.
+- [Where is my train?](https://delaybahn.com/en/where-is-my-train): Enter a train number and follow an ICE, IC or regional train live on the map, with the current delay at every stop, the next station and the expected arrival.
+- [Delay compensation check](https://delaybahn.com/en/compensation): Enter a past Deutsche Bahn journey and see how it actually went, including missed connections and compensation under EU passenger rights (25% from 60 minutes, 50% from 120 minutes delay on arrival).
+- [Delay Stories](https://delaybahn.com/stories): Reader-submitted stories from German train stations about missed connections and long delays, with voting.
+
+## German versions
+
+- [Verbindungssuche mit Verspätungsstatistik](https://delaybahn.com/): German version of the connection search.
+- [Europas Bahn-Rangliste](https://delaybahn.com/rangliste): German version of the leaderboard.
+- [Wo ist mein Zug?](https://delaybahn.com/wo-ist-mein-zug): German version of the live train map.
+- [Entschädigung prüfen](https://delaybahn.com/entschaedigung): German version of the compensation check.
+- [Delay Geschichten](https://delaybahn.com/geschichten): German version of Delay Stories.
+
+## Optional
+
+- [Impressum](https://delaybahn.com/impressum.html): Legal notice, privacy information and contact details of the operator (German).
+- [Sitemap](https://delaybahn.com/sitemap.xml): Machine-readable list of all public pages.

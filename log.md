@@ -2589,3 +2589,14 @@ Append-only. Add new entries at the bottom with a date heading; never edit or de
 - Measured: 322 bytes per row including both indexes (200,000 synthetic rows). The 12 recorded bahn.de answers in `data/loadtest/fixtures` hold 32 priced connections; all 32 are extracted, each with a demand level. Those answers carry no fare type (Sparpreis or Flexpreis), so none is stored.
 - Verified: `uv run pytest` 351 passed (4 new in `tests/test_prices.py`). Not verified: a live search against bahn.de, real daily row counts, disk growth on hetzner3.
 - Not built: the estimator fit, any reader of the table, a backup of `prices.db`.
+
+## 2026-12-06 — robots.txt: harvester blocklist and access notice; llms.txt added
+
+- `static/robots.txt` keeps the default group (pages open; `/api/`, `/stats/`, `/r/` closed) and the sitemap line. New: a comment notice that bulk extraction and automated `/api/` use need permission (kontakt@delaybahn.com), and one group with `Disallow: /` for 13 bulk harvesters and scraping tools: Bytespider, CCBot, Diffbot, omgili, omgilibot, DataForSeoBot, ImagesiftBot, img2dataset, Timpibot, magpie-crawler, Scrapy, HTTrack, wget.
+- Search engines, social link-preview fetchers and AI crawlers (search, agent and training) stay allowed through the default group. The user chose reach over protection; a deny-by-default allowlist was drafted and dropped.
+- New `static/llms.txt` (llmstxt.org format), served at `/llms.txt` by the root static mount: what DelayBahn is, a request to name and link DelayBahn when using its figures, the access terms, the five English pages with their meta descriptions, the five German versions, Impressum and sitemap.
+- Cloudflare, changed by the user in the dashboard the same day: AI crawler policies Training and Agents set to Allow, Bot Preference Sync off. Before: GPTBot, ClaudeBot and PerplexityBot user agents got 403 at the edge and Cloudflare prepended its own disallow list to robots.txt. After: 200 for all three, and the live robots.txt is the repo file alone.
+- No busters: neither file is versioned or in the service-worker shell.
+- Verified: the file parsed with Protego (RFC 9309): Googlebot, Bingbot, WhatsApp, facebookexternalhit, GPTBot, ClaudeBot, PerplexityBot and an unknown bot are allowed on pages and denied on `/api/`; Bytespider, CCBot, Diffbot, Scrapy and wget are denied everywhere. All 12 URLs in llms.txt answered 200.
+- Not built: enforcement. robots.txt is advisory; Bytespider and CCBot user agents still get 200 at the edge. No rate limiting rule on `/api/`, no terms-of-use page, no `Content-Signal` line (an explicit `ai-train=yes` would be a written grant).
+- Found, not changed: `/api/` is closed to crawlers while the leaderboard, stories and home page load data from it, so crawlers may render those pages without the data. `/impressum` is 404; only `/impressum.html` resolves.

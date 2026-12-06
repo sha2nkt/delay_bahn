@@ -1,7 +1,32 @@
+# delaybahn.com - robots.txt
+#
+# Search engines, social networks and AI assistants are welcome.
+#
+# Bulk extraction of the delay statistics, rankings, predictions and
+# user-written stories, and automated use of the /api/ endpoints, need
+# permission first: kontakt@delaybahn.com
+
+# --- Default: pages are open, internal endpoints are not ----------------
 User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /stats/
 Disallow: /r/
+
+# --- Bulk data harvesters and scraping tools: no access ----------------
+User-agent: Bytespider
+User-agent: CCBot
+User-agent: Diffbot
+User-agent: omgili
+User-agent: omgilibot
+User-agent: DataForSeoBot
+User-agent: ImagesiftBot
+User-agent: img2dataset
+User-agent: Timpibot
+User-agent: magpie-crawler
+User-agent: Scrapy
+User-agent: HTTrack
+User-agent: wget
+Disallow: /
 
 Sitemap: https://delaybahn.com/sitemap.xml
