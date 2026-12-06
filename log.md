@@ -2578,3 +2578,14 @@ Append-only. Add new entries at the bottom with a date heading; never edit or de
 - Verified: the banner rendered in headless Chrome with the real stylesheet at 900 px and 500 px, 2x zoom.
 - Not verified: the full page in a running app, German wording width, a real phone.
 - Found, not changed: the "check back on <date>" message for a date after the window names the day after the journey, although live lookups answer on the journey day itself; it also does not point to the reminder bell.
+
+## 2026-12-06 — Price log: fares from every fresh search are kept
+
+- New `app/prices.py`. Each fresh `/angebote/fahrplan` answer (not a cache hit, not a stale fallback) writes its priced, not yet departed connections to `data/prices/prices.db`, table `price_obs`: observation time (UTC), first and last train station (EVA), the searched stations, planned departure and arrival, lead time in hours, price, currency, partial-price flag, traveller and discount settings, D-Ticket mode, fastest-connections flag, stopover count, product filter, train names, product classes, transfers, duration, bahn.de's expected-demand level for 2nd class, call source. No extra bahn.de calls.
+- Nothing about the visitor is stored: no IP, account, session or search id.
+- The same connection under the same fare settings is kept once per observation hour (unique index, `INSERT OR IGNORE`). Rows are never deleted, so the table spans years; the purpose is fitting a fare estimator with seasonality and holidays.
+- Hooked in `bahn_api.journeys` at fetch completion. Rows are read on the event loop (a handful of connections); the SQLite write runs on a worker thread. A failure is logged and never reaches the search.
+- `DELAYBAHN_PRICE_LOG=off` turns it off.
+- Measured: 322 bytes per row including both indexes (200,000 synthetic rows). The 12 recorded bahn.de answers in `data/loadtest/fixtures` hold 32 priced connections; all 32 are extracted, each with a demand level. Those answers carry no fare type (Sparpreis or Flexpreis), so none is stored.
+- Verified: `uv run pytest` 351 passed (4 new in `tests/test_prices.py`). Not verified: a live search against bahn.de, real daily row counts, disk growth on hetzner3.
+- Not built: the estimator fit, any reader of the table, a backup of `prices.db`.

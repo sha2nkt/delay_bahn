@@ -15,6 +15,7 @@ from curl_cffi import requests
 from curl_cffi.requests.exceptions import ConnectionError as CurlConnectionError
 from curl_cffi.requests.exceptions import RequestException
 
+from app import prices
 from app.config import env_int
 
 log = logging.getLogger(__name__)
@@ -925,6 +926,8 @@ async def journeys(from_id: str, to_id: str, departure_iso: str, paging_ref: str
              if paging_ref is None else None)
 
     def keep(data: dict) -> None:
+        prices.record(data, travellers=travellers, dticket=dticket, fastest=fastest, vias=vias,
+                      products=products, source=source, from_id=from_id, to_id=to_id)
         now = time.monotonic()
         _stale[key] = (now, data)
         _stale.move_to_end(key)

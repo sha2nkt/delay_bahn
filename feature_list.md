@@ -60,6 +60,7 @@ Status: done = implemented and verified end-to-end; partial = works with caveats
 
 | Feature | Status | Notes |
 |---|---|---|
+| Price log of searched connections (2026-12-06) | done | `app/prices.py` writes every priced connection of a fresh bahn.de search to `data/prices/prices.db` (`price_obs`), once per connection, fare setting and hour; kept indefinitely; no visitor data; no estimator reads it yet |
 | Download raw data from HuggingFace | done | `piebro/deutsche-bahn-data` dataset, rolling ~31-day window, no API key; skips existing files |
 | Reprocess into per-stop delay table | done | reuses submodule parser; now writes `data/de/delays.parquet` (`--output`) |
 | Swiss daily ingest | done | `build_ch_days.py`: scrapes the CKAN page for the rotating download URL, filters trains, per-day parquets, catch-up + prune |

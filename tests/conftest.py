@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app import auth, bahn_api, stories, trips
+from app import auth, bahn_api, prices, stories, trips
 
 
 class FakeAdmin:
@@ -266,6 +266,7 @@ def bahn(clock, monkeypatch):
     """Isolated bahn_api state per test; returns a namespace whose `session`
     the test points at a FakeSession via use()."""
     holder = SimpleNamespace(session=FakeSession(), clock=clock)
+    monkeypatch.setattr(prices, "ENABLED", False)
     # factory indirection: recycling tests replace holder.factory to observe
     # or vary session construction; everyone else keeps the single shared fake
     holder.factory = lambda profile: holder.session
