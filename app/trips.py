@@ -67,6 +67,21 @@ CREATE TABLE IF NOT EXISTS trips (
   created_ts  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_trips_uid_departure ON trips(uid, departure);
+CREATE TABLE IF NOT EXISTS claims (
+  id          INTEGER PRIMARY KEY,
+  uid         TEXT NOT NULL,
+  from_name   TEXT NOT NULL,
+  to_name     TEXT NOT NULL,
+  travel_date TEXT NOT NULL,
+  departure   TEXT NOT NULL DEFAULT '',
+  pct         INTEGER NOT NULL DEFAULT 0,
+  comp        REAL NOT NULL DEFAULT 0,
+  extra       REAL NOT NULL DEFAULT 0,
+  refund      INTEGER NOT NULL DEFAULT 0,
+  paid        INTEGER NOT NULL DEFAULT 0,
+  sent_ts     TEXT NOT NULL,
+  UNIQUE (uid, travel_date, departure, from_name, to_name)
+);
 """
 
 
@@ -494,7 +509,106 @@ def remove(uid: str, trip_id: int) -> bool:
         return cur.rowcount == 1
 
 
+# --- claims the account says it sent: what Easy apply's last button files ---
+# A row stands on its own, without a link to a trip: trips are removed and
+# capped, and a claim started from the search has none. Only what the page
+# shows is kept - route, day, the amounts, when it was sent, whether it was
+# paid - and nothing of the form itself (no name, order number or bank).
+
+MAX_CLAIMS_PER_ACCOUNT = 200
+MAX_CLAIM_AMOUNT = 10_000
+CLAIM_PCTS = (0, 25, 50)
+
+claim_limiter = SlidingWindowLimiter(
+    burst_limit=10, burst_window=60, sustained_limit=60, sustained_window=3600
+)
+
+
+def _amount(value, what: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= MAX_CLAIM_AMOUNT:
+        raise TripError(f"invalid {what}")
+    return round(float(value), 2)
+
+
+def _claim_view(r: sqlite3.Row) -> dict:
+    return {
+        "id": r["id"], "fromName": r["from_name"], "toName": r["to_name"],
+        "date": r["travel_date"], "pct": r["pct"], "comp": r["comp"], "extra": r["extra"],
+        "refund": bool(r["refund"]), "paid": bool(r["paid"]), "sentTs": r["sent_ts"],
+    }
+
+
+def record_claim(uid: str, claim: dict) -> dict:
+    """File a sent claim. The same journey filed again (the button pressed
+    twice, the form sent a second time) replaces the amounts and keeps what
+    the account said about the payment. Raises TripError."""
+    if not isinstance(claim, dict):
+        raise TripError("invalid claim")
+    day = claim.get("date")
+    try:
+        datetime.strptime(day if isinstance(day, str) else "", "%Y-%m-%d")
+    except ValueError:
+        raise TripError("invalid date") from None
+    dep = claim.get("dep") or ""
+    try:
+        datetime.strptime(dep, "%H:%M") if dep else None
+    except (TypeError, ValueError):
+        raise TripError("invalid departure") from None
+    pct = claim.get("pct")
+    if isinstance(pct, bool) or pct not in CLAIM_PCTS:
+        raise TripError("invalid percentage")
+    row = (
+        uid, _name(claim.get("from"), "origin"), _name(claim.get("to"), "destination"), day, dep,
+        pct, _amount(claim.get("comp"), "compensation"), _amount(claim.get("extra"), "costs"),
+        1 if claim.get("refund") else 0, _utcnow(),
+    )
+    with closing(_open()) as conn, conn:
+        conn.execute(
+            "INSERT INTO claims (uid, from_name, to_name, travel_date, departure, pct, comp, extra, refund, sent_ts)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            " ON CONFLICT (uid, travel_date, departure, from_name, to_name) DO UPDATE SET"
+            " pct = excluded.pct, comp = excluded.comp, extra = excluded.extra,"
+            " refund = excluded.refund, sent_ts = excluded.sent_ts",
+            row,
+        )
+        # past the cap the earliest-sent go, as the trips do
+        conn.execute(
+            "DELETE FROM claims WHERE uid = ? AND id NOT IN"
+            " (SELECT id FROM claims WHERE uid = ? ORDER BY sent_ts DESC, id DESC LIMIT ?)",
+            (uid, uid, MAX_CLAIMS_PER_ACCOUNT),
+        )
+        saved = conn.execute(
+            "SELECT * FROM claims WHERE uid = ? AND travel_date = ? AND departure = ? AND from_name = ? AND to_name = ?",
+            (uid, row[3], row[4], row[1], row[2]),
+        ).fetchone()
+    return _claim_view(saved)
+
+
+def claims(uid: str) -> list[dict]:
+    """Every claim of the account, newest journey first."""
+    with closing(_open()) as conn:
+        rows = conn.execute(
+            "SELECT * FROM claims WHERE uid = ? ORDER BY travel_date DESC, id DESC", (uid,)
+        ).fetchall()
+    return [_claim_view(r) for r in rows]
+
+
+def set_claim_paid(uid: str, claim_id: int, paid: bool) -> bool:
+    with closing(_open()) as conn, conn:
+        cur = conn.execute(
+            "UPDATE claims SET paid = ? WHERE id = ? AND uid = ?", (1 if paid else 0, claim_id, uid)
+        )
+        return cur.rowcount == 1
+
+
+def remove_claim(uid: str, claim_id: int) -> bool:
+    with closing(_open()) as conn, conn:
+        cur = conn.execute("DELETE FROM claims WHERE id = ? AND uid = ?", (claim_id, uid))
+        return cur.rowcount == 1
+
+
 def forget_account(uid: str) -> None:
     """GDPR erasure (auth.delete_account): nothing of the account stays."""
     with closing(_open()) as conn, conn:
         conn.execute("DELETE FROM trips WHERE uid = ?", (uid,))
+        conn.execute("DELETE FROM claims WHERE uid = ?", (uid,))

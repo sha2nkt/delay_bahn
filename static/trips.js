@@ -34,6 +34,15 @@ const I18N = {
     statNote: (known, total) => `Verspätungen bei ${known} von ${total} Fahrten bekannt.`,
     statTime: "Zeit im Zug",
     statTrips: "Fahrten",
+    statClaimed: "Beantragte Entschädigung",
+    claimsHeading: "Beantragte Entschädigung",
+    claimPctOf: (pct, amount) => `${pct} % vom Ticketpreis: ${amount}`,
+    claimRefund: (amount) => `Ticket-Erstattung: ${amount}`,
+    claimExtra: (amount) => `Zusatzkosten: ${amount}`,
+    claimNoAmount: "Betrag nicht angegeben",
+    claimSent: (day) => `Abgeschickt am ${day}`,
+    claimPaid: "Erhalten",
+    claimRemoveTitle: "Eintrag löschen",
     delayTitle: "Verspätung am Ziel an diesem Tag",
     canceled: "Ausgefallen",
     kindOutbound: "Hinfahrt",
@@ -152,6 +161,15 @@ const I18N = {
     statNote: (known, total) => `Delays known for ${known} of ${total} trips.`,
     statTime: "Time on trains",
     statTrips: "Trips",
+    statClaimed: "Claimed compensation",
+    claimsHeading: "Claimed compensation",
+    claimPctOf: (pct, amount) => `${pct}% of the ticket price: ${amount}`,
+    claimRefund: (amount) => `Ticket refund: ${amount}`,
+    claimExtra: (amount) => `Extra costs: ${amount}`,
+    claimNoAmount: "Amount not given",
+    claimSent: (day) => `Sent on ${day}`,
+    claimPaid: "Received",
+    claimRemoveTitle: "Remove entry",
     delayTitle: "Delay on arrival that day",
     canceled: "Cancelled",
     kindOutbound: "Outbound",
@@ -314,6 +332,9 @@ function fmtDay(iso) {
 
 const fmtTime = (iso) => (iso ? iso.slice(11, 16) : "–");
 
+const fmtEuro = (amount) => new Intl.NumberFormat(lang === "en" ? "en-IE" : "de-DE",
+  { style: "currency", currency: "EUR" }).format(amount);
+
 const fmtMinutes = (mins) => (mins >= 60
   ? `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}min` : `${mins} min`);
 
@@ -369,6 +390,11 @@ function renderStats() {
   $("stat-note").textContent = known < inSpan.length ? t("statNote", known, inSpan.length) : "";
   $("stat-time").textContent = fmtMinutes(minutes);
   $("stat-trips").textContent = String(inSpan.length);
+  // what was asked of DB for journeys in the window
+  const sent = current && current.claims ? current.claims.filter((c) => c.date >= (current ? spanStart(current.now) : "")) : [];
+  const claimed = sent.reduce((sum, c) => sum + c.comp + c.extra, 0);
+  $("stat-claimed").textContent = fmtEuro(claimed);
+  $("stat-claimed").classList.toggle("claimed", claimed > 0);
   document.querySelectorAll(".board-span").forEach((b) => b.classList.toggle("active", b.dataset.span === span));
 }
 
@@ -1038,6 +1064,87 @@ function tripCard(trip, past) {
   return card;
 }
 
+// --- claimed compensation: one row per claim the account said it sent ---
+
+function claimRow(claim) {
+  const row = document.createElement("article");
+  row.className = "trip claim-row";
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+  const head = el("div", "trip-head");
+  const remove = el("button", "trip-remove claim-row-remove", "✕");
+  remove.type = "button";
+  remove.title = t("claimRemoveTitle");
+  remove.setAttribute("aria-label", t("claimRemoveTitle"));
+  head.append(el("span", "trip-day", fmtDay(claim.date)), el("span", "spacer"), remove);
+
+  const main = el("div", "trip-row claim-row-main");
+  main.append(el("span", "trip-route", `${claim.fromName} → ${claim.toName}`),
+    el("strong", "claim-row-amount", fmtEuro(claim.comp + claim.extra)));
+
+  // a claim below DB's minimum, or sent without a ticket price, has no compensation figure to show
+  const parts = [];
+  if (claim.refund) parts.push(t("claimRefund", fmtEuro(claim.comp)));
+  else if (claim.comp > 0 && claim.pct > 0) parts.push(t("claimPctOf", claim.pct, fmtEuro(claim.comp)));
+  if (claim.extra > 0) parts.push(t("claimExtra", fmtEuro(claim.extra)));
+  if (!parts.length) parts.push(t("claimNoAmount"));
+  parts.push(t("claimSent", fmtDay(claim.sentTs.slice(0, 10))));
+
+  const foot = el("div", "claim-row-foot");
+  const paid = el("label", "claim-row-paid");
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = claim.paid;
+  paid.append(box, el("span", "", t("claimPaid")));
+  foot.append(el("span", "trip-meta", parts.join(" · ")), el("span", "spacer"), paid);
+  row.classList.toggle("claim-row-is-paid", claim.paid);
+
+  box.addEventListener("change", async () => {
+    box.disabled = true;
+    try {
+      await api("/api/claims/" + claim.id, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paid: box.checked }),
+      });
+      claim.paid = box.checked;
+      row.classList.toggle("claim-row-is-paid", claim.paid);
+      track("claim-paid", { paid: claim.paid });
+    } catch (e) {
+      box.checked = claim.paid;
+      setStatus("loadError", true);
+    }
+    box.disabled = false;
+  });
+  remove.addEventListener("click", async () => {
+    remove.disabled = true;
+    try {
+      await api("/api/claims/" + claim.id, { method: "DELETE" });
+      current.claims = current.claims.filter((c) => c.id !== claim.id);
+      renderClaims();
+      renderStats();
+      track("claim-remove");
+    } catch (e) {
+      remove.disabled = false;
+      setStatus("loadError", true);
+    }
+  });
+  row.append(head, main, foot);
+  return row;
+}
+
+// shown only once there is a claim: the section is a record, not an invitation
+function renderClaims() {
+  const claims = (current && current.claims) || [];
+  const list = $("trips-claims");
+  list.textContent = "";
+  claims.forEach((claim) => list.appendChild(claimRow(claim)));
+  $("trips-claims-section").classList.toggle("hidden", claims.length === 0);
+}
+
 function syncEmpty() {
   // a fresh account gets the pitch card instead of two empty section headings
   const none = $("trips-next").children.length === 0 && $("trips-past").children.length === 0;
@@ -1064,6 +1171,7 @@ function render(data) {
   $("trips-next-section").classList.remove("hidden");
   $("trips-past-section").classList.remove("hidden");
   syncEmpty();
+  renderClaims();
 }
 
 async function api(path, opts = {}) {

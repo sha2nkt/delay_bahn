@@ -4,7 +4,9 @@
    a PDF ticket is read here, the form is filled here, the packet is built
    here. The one exception is a photo of a ticket, which goes to the server's
    reader - and only after the visitor ticked the box that says so. Nothing
-   is kept in storage, so closing the tab forgets it all. */
+   of the form is kept in storage, so closing the tab forgets it all. Once the
+   visitor says the claim went out, its route, day and amounts - and nothing
+   else - are filed with the account for the My trips page. */
 (function () {
 
 const I18N = {
@@ -38,7 +40,7 @@ const I18N = {
     ticketTitle: "Dein Ticket",
     ticketFormats: "PDF, Screenshot oder Foto (JPG, PNG)",
     ticketRequired: "Die Deutsche Bahn verlangt das Ticket im Antrag. Du kannst es auch später hinzufügen.",
-    privacyDevice: "Deine Daten bleiben auf deinem Gerät. DelayBahn speichert nichts.",
+    privacyDevice: "Name, Anschrift, Ticket, Kontakt- und Bankdaten bleiben auf deinem Gerät. DelayBahn speichert sie nie.",
     privacyPhoto: "PDF-Tickets werden automatisch auf deinem Gerät gelesen, Fotos (JPG, PNG) von Anthropics KI-Modell Claude.",
     ticketDrop: "Ticket hochladen oder hierher ziehen",
     ticketOr: "oder Angaben selbst eintragen",
@@ -265,7 +267,7 @@ const I18N = {
     ticketTitle: "Your ticket",
     ticketFormats: "PDF, screenshot or photo (JPG, PNG)",
     ticketRequired: "Deutsche Bahn requires the ticket with your claim. You can also add it later.",
-    privacyDevice: "Your data stays on your device. DelayBahn stores nothing.",
+    privacyDevice: "Your name, address, ticket, contact details and bank details stay on your device. DelayBahn never stores them.",
     privacyPhoto: "PDF tickets are read automatically on your device, photos (JPG, PNG) by Anthropic's Claude AI model.",
     ticketDrop: "Upload your ticket or drop it here",
     ticketOr: "or enter the details yourself",
@@ -1776,6 +1778,25 @@ function confetti() {
   })(start);
 }
 
+// "I have sent the claim": the journey and its amounts go to the account's My trips page.
+// Best effort - the last page never waits for it, and nothing of the form itself is sent.
+async function fileClaim() {
+  if (!me) return;
+  const a = amounts();
+  try {
+    const token = await me.user.getIdToken();
+    await fetch("/api/claims", {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({
+        from: val("f-from"), to: val("f-to"), date: val("f-date"), dep: val("f-dep"),
+        pct: a.refund ? 0 : a.pct, comp: a.comp, extra: a.extra, refund: !!a.refund,
+      }),
+    });
+  } catch (e) { /* the claim is on its way to DB either way */ }
+}
+
 function showDone() {
   if (draftWaiting()) takeDraft();
   confetti();
@@ -1976,7 +1997,7 @@ function wire() {
     $("send-done").disabled = !$("send-attached").checked;
     if ($("send-attached").checked) sendStage(4);
   });
-  $("send-done").addEventListener("click", showDone);
+  $("send-done").addEventListener("click", () => { fileClaim(); showDone(); });
   // phones hand the message to the share sheet; the row of targets is plain links, no third-party script
   $("done-refer").addEventListener("click", async () => {
     track("claim-refer", { via: "sheet" });

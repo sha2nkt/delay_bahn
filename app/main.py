@@ -2703,7 +2703,8 @@ async def trips_mine(request: Request) -> dict:
             continue
         t["delay"], t["canceled"] = trips.verdict_outcome(verdict)
         t["resolved"] = verdict["final"]
-    return {"now": now, "trips": mine}
+    sent = await anyio.to_thread.run_sync(trips.claims, user["uid"])
+    return {"now": now, "trips": mine, "claims": sent}
 
 
 @app.delete("/api/trips/{trip_id}", status_code=204)
@@ -2711,6 +2712,51 @@ async def trips_remove(trip_id: int, request: Request) -> Response:
     user = await _trips_user(request)
     if not await anyio.to_thread.run_sync(trips.remove, user["uid"], trip_id):
         raise HTTPException(404, "no such trip")
+    return Response(status_code=204)
+
+
+# --- sent claims: Easy apply's "I have sent the claim" files one; the page lists them ---
+
+
+class ClaimSent(BaseModel):
+    from_name: str = Field(alias="from")
+    to_name: str = Field(alias="to")
+    date: str
+    dep: str = ""
+    pct: int
+    comp: float
+    extra: float = 0
+    refund: bool = False
+
+
+class ClaimPaid(BaseModel):
+    paid: bool
+
+
+@app.post("/api/claims")
+async def claims_record(sent: ClaimSent, request: Request) -> dict:
+    user = await _trips_user(request)
+    _stories_throttle(trips.claim_limiter, request)
+    try:
+        return await anyio.to_thread.run_sync(
+            trips.record_claim, user["uid"], sent.model_dump(by_alias=True))
+    except trips.TripError as exc:
+        raise HTTPException(422, str(exc))
+
+
+@app.patch("/api/claims/{claim_id}")
+async def claims_paid(claim_id: int, body: ClaimPaid, request: Request) -> dict:
+    user = await _trips_user(request)
+    if not await anyio.to_thread.run_sync(trips.set_claim_paid, user["uid"], claim_id, body.paid):
+        raise HTTPException(404, "no such claim")
+    return {"paid": body.paid}
+
+
+@app.delete("/api/claims/{claim_id}", status_code=204)
+async def claims_remove(claim_id: int, request: Request) -> Response:
+    user = await _trips_user(request)
+    if not await anyio.to_thread.run_sync(trips.remove_claim, user["uid"], claim_id):
+        raise HTTPException(404, "no such claim")
     return Response(status_code=204)
 
 
