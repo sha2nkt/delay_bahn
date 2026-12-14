@@ -207,6 +207,22 @@ async def _fetch_plan(eva: str, day: str, hour: int) -> list[dict]:
     return stops
 
 
+def _event_canceled(event) -> bool:
+    if event is None:
+        return False
+    # cs is the event's status (p planned, a added, c cancelled); clt, the
+    # time of the cancellation, stands in where it is missing
+    return event.get("cs") == "c" if event.get("cs") else bool(event.get("clt"))
+
+
+def _stop_canceled(change: dict, has_arrival: bool, has_departure: bool) -> bool:
+    """Whether the train does not call at the stop at all: every event it has
+    there is cancelled. The change feed leaves an unchanged event out, so which
+    events the stop has must come from the plan."""
+    ar, dp = bool(change.get("ar_canceled")), bool(change.get("dp_canceled"))
+    return (ar or dp) and (ar or not has_arrival) and (dp or not has_departure)
+
+
 async def _fetch_fchg(eva: str) -> dict[str, dict]:
     """All known changes at one station, keyed by IRIS stop id."""
     root = await _get_xml(f"/fchg/{eva}")
@@ -215,8 +231,6 @@ async def _fetch_fchg(eva: str) -> dict[str, dict]:
         if not s.get("id"):
             continue
         ar, dp = s.find("ar"), s.find("dp")
-        ar_clt = ar.get("clt") if ar is not None else None
-        dp_clt = dp.get("clt") if dp is not None else None
         # a changed platform is announced on either event; the departure's wins
         platform = ((dp.get("cp") if dp is not None else None)
                     or (ar.get("cp") if ar is not None else None))
@@ -230,7 +244,10 @@ async def _fetch_fchg(eva: str) -> dict[str, dict]:
         changes[s.get("id")] = {
             "ar_ct": _iris_dt(ar.get("ct") if ar is not None else None),
             "dp_ct": _iris_dt(dp.get("ct") if dp is not None else None),
-            "canceled": bool(ar_clt or dp_clt),
+            # per event: a train that starts here today has its arrival
+            # cancelled and still departs, one that ends here the reverse
+            "ar_canceled": _event_canceled(ar),
+            "dp_canceled": _event_canceled(dp),
             "reason": reason,
             "platform": platform,
         }
@@ -365,8 +382,9 @@ def ensure_key(key: tuple) -> tuple["asyncio.Task", bool]:
 
 
 def _plan_stop(train_number: str, eva_padded: str, planned: datetime, kind: str) -> tuple | None:
-    """(stop id, IRIS planned time) of `train_number`'s stop at the station, from the
-    warmed plan; None if the plan is not ready or does not list the train."""
+    """(stop id, IRIS planned time, has an arrival, has a departure) of
+    `train_number`'s stop at the station, from the warmed plan; None if the plan
+    is not ready or does not list the train."""
     pt_key = "ar_pt" if kind == "ar" else "dp_pt"
     # bahn.de sends a line label ("S5") instead of a run number only for DE S-Bahn;
     # numeric keys stay on pure run-number matching so an RB with IRIS l="26" can't
@@ -380,14 +398,18 @@ def _plan_stop(train_number: str, eva_padded: str, planned: datetime, kind: str)
                 continue
             off = abs((stop[pt_key] - planned).total_seconds()) / 60
             if off <= MATCH_TOLERANCE_MIN and (best is None or off < best[0]):
-                best = (off, stop["id"], stop[pt_key])
+                best = (off, stop["id"], stop[pt_key], stop["ar_pt"] is not None, stop["dp_pt"] is not None)
     return best[1:] if best else None
 
 
-def change_by_id(eva_padded: str, stop_id: str) -> dict | None:
+def change_by_id(eva_padded: str, stop_id: str, has_arrival: bool = True,
+                 has_departure: bool = True) -> dict | None:
     """The live state of one stop known by its IRIS id - trip, origin departure and
     stop index - which needs only the station's change feed, no plan hour. None
-    while the feed is not in the cache; an empty change means as planned."""
+    while the feed is not in the cache; an empty change means as planned.
+    `has_arrival` and `has_departure` say which events the run has at the stop
+    (none arrives at its first, none departs from its last): the stop counts as
+    cancelled only when all of them are."""
     started = fetched_at(("fchg", eva_padded))
     if started is None:
         return None
@@ -395,7 +417,9 @@ def change_by_id(eva_padded: str, stop_id: str) -> dict | None:
     return {
         "arrival": change.get("ar_ct"),
         "departure": change.get("dp_ct"),
-        "cancelled": bool(change.get("canceled")),
+        "cancelled": _stop_canceled(change, has_arrival, has_departure),
+        "arrivalCancelled": bool(change.get("ar_canceled")),
+        "departureCancelled": bool(change.get("dp_canceled")),
         "platform": change.get("platform"),
         "age": time.monotonic() - started,
     }
@@ -425,7 +449,9 @@ def stop_live(train_number: str, eva_padded: str, planned_arrival: datetime | No
         "id": found[0],
         "arrival": change.get("ar_ct"),
         "departure": change.get("dp_ct"),
-        "cancelled": bool(change.get("canceled")),
+        "cancelled": _stop_canceled(change, found[2], found[3]),
+        "arrivalCancelled": bool(change.get("ar_canceled")),
+        "departureCancelled": bool(change.get("dp_canceled")),
         "platform": change.get("platform"),
         "age": time.monotonic() - started,
     }
@@ -438,14 +464,14 @@ def _lookup(train_number: str, eva_padded: str, planned: datetime, kind: str) ->
     found = _plan_stop(train_number.lstrip("0"), eva_padded, planned, kind)
     if found is None:
         return None  # IRIS doesn't know this stop (yet): unknown, not on time
-    stop_id, stop_pt = found
+    stop_id, stop_pt = found[:2]
 
     changes = _ready(("fchg", eva_padded))
     if changes is None:
         return None
     change = changes.get(stop_id)
     reason = change["reason"] if change else None
-    if change and change["canceled"]:
+    if change and change["ar_canceled" if kind == "ar" else "dp_canceled"]:
         return {"delayMin": None, "canceled": True, "reason": reason}  # known ahead of time, and a fact
     ct = (change["ar_ct"] if kind == "ar" else change["dp_ct"]) if change else None
     # "no change reported" means on time only once the stop is behind us; for one

@@ -2626,3 +2626,15 @@ Append-only. Add new entries at the bottom with a date heading; never edit or de
 - Verified: storage rules in a temporary database (replace keeps "received", accounts isolated, bad input rejected, account deletion); My trips in headless Chrome with a stubbed login and fixture claims, DE + EN, 1100 px and 390 px (tile totals per span, Received toggle, delete, no page errors); the claim form posts the right record signed in and nothing signed out; the routes answer 401 without a login. `uv run pytest` 351 passed.
 - Not verified: a real login end to end; the real final button pressed after all five steps (the save was called directly); a real phone.
 - Open: the tile filters by travel date, not by the date sent; a ticket-refund claim counts its full amount in the total; the board total is green for claimed money while a list amount turns green only once received.
+
+## 2026-12-14 — IRIS: a stop where the train starts or ends is not a cancelled stop
+
+- Reported by a visitor on the train page (2026-12-13, with a screenshot): ICE 729 (Essen - München) was shown standing at Köln Messe/Deutz with Düsseldorf struck out, while it stood at Düsseldorf. A line closure had cut it back to start at Düsseldorf.
+- Cause: IRIS's change record for Düsseldorf had the arrival cancelled (`cs="c"`) and the departure running (18:52, platform 19). `_fetch_fchg` in `app/live_delays.py` set one `canceled` flag when either event was cancelled, so the whole stop counted as cancelled.
+- Changed: the change record keeps `ar_canceled` and `dp_canceled`. `stop_live` and `change_by_id` report the stop cancelled only when every event it has there is cancelled (`_stop_canceled`); which events it has comes from the IRIS plan in `stop_live`, from the caller in `change_by_id` (`has_arrival`, `has_departure`). Both also return `arrivalCancelled` and `departureCancelled`.
+- Changed: `_lookup` (the homepage's arrival and departure delay on a date) reads the flag of its own event: boarding where a train starts is a delay, not a cancellation; arriving where a train ends early is an arrival, not a cancellation.
+- Changed: an event counts as cancelled by its status `cs="c"`; the cancellation time `clt` alone decides only where `cs` is missing. A cancellation taken back (`cs="p"` with a leftover `clt`) is no longer read as cancelled.
+- The train page's side of this is in the private map repo (same day).
+- Verified: `tests/test_iris_partial_cancel.py`, built from the IRIS records of ICE 729 saved on the day (start here, end here, every event cancelled, by id, the homepage lookups, a cancellation taken back). `uv run pytest` 357 passed.
+- Not verified: against a live train; that needs a train cut back on the day.
+- Open: bahn.de's raw run could not be fetched on the day (403 on one-off requests), so whether it carries the cancellation per event is unknown.
