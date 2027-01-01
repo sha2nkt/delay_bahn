@@ -2638,3 +2638,16 @@ Append-only. Add new entries at the bottom with a date heading; never edit or de
 - Verified: `tests/test_iris_partial_cancel.py`, built from the IRIS records of ICE 729 saved on the day (start here, end here, every event cancelled, by id, the homepage lookups, a cancellation taken back). `uv run pytest` 357 passed.
 - Not verified: against a live train; that needs a train cut back on the day.
 - Open: bahn.de's raw run could not be fetched on the day (403 on one-off requests), so whether it carries the cancellation per event is unknown.
+
+## 2027-01-01 — Homepage: New Year greeting (train + fireworks), through 6 January
+
+- New: on `/` and `/en/` a greeting plays on every load until 6 January 2027 inclusive. A light veil in the page grey, the red route line from the hero headline drawn across the screen as a rail, a red DelayBahn train that pulls in from the left and stops, one carriage per word ("Frohes neues Jahr" / "Happy New Year"), a white sign above it that flips from "2026 +365 Tage" (red badge) to "2027 pünktlich" (green badge; "+365 days" / "on time" in English), eight firework shells in brand red, gold, green and dark grey behind the train, then the train leaves to the right and the page fades back. About 6 s.
+- The whole greeting is `static/new-year.js` (markup, styles and the canvas fireworks in one file). `static/app.js` holds only the gate: not on the compensation page, not during a language redirect, not from 7 January 2027 local time on; outside that window the script is never fetched. Not in the service worker's PRECACHE on purpose.
+- Behaviour: clicks pass through (`pointer-events: none`); the first click, key press, wheel or touch move sends it away in 0.3 s; a launch dialog that is open goes first and the greeting plays when it closes; with reduced motion the train stands still under the 2027 sign, no fireworks, gone after about 3.7 s. Fireworks run on a fixed seed.
+- The train is solid red with white lettering, not white with a red stripe, so it does not read as an ICE (trademark).
+- Wording: the user asked for "Guten Rutsch"; on 1 January the wish is "Frohes neues Jahr" (user decision). The "+365 Tage" joke is the user's pick.
+- Tried and dropped the same day: a dark night-sky veil with gold fireworks and the greeting in Anton (user: too generic); a live backdrop blur of the page (halved the frame rate without GPU compositing).
+- Busters: `app.js?v=185`, `SHELL_VERSION` v152, `new-year.js?v=1`; `style.css` stays 155. Live pins were 184 / v151; no commit on any branch held a higher number.
+- Verified in headless Chrome against the worktree's app: DE + EN at 1280x800 and 390x844 (recorded, frames read); 60 fps with no frame over 20 ms in software rendering (measured on the night-sky version's canvas, which the train version reuses with fewer strokes); first visit (dialog first), reduced motion, click lands on the From field and dismisses, no greeting on `/entschaedigung`, no greeting and no fetch with the clock on 7 January; second load under the service worker still plays.
+- Not verified: a real phone; Safari and Firefox.
+- Open: it also plays over results opened from a shared search link until the visitor interacts. After 6 January the gate and `static/new-year.js` can be deleted.

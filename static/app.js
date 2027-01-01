@@ -4907,6 +4907,15 @@ function renderSummary() {
   });
 })();
 
+// --- New Year greeting ---
+// Fireworks over the homepage on every load through 6 January 2027; the
+// script is only fetched while the greeting runs.
+if (!PAST_PAGE && !window.langRedirect && Date.now() < new Date(2027, 0, 7).getTime()) {
+  const script = document.createElement("script");
+  script.src = "/new-year.js?v=1";
+  document.head.append(script);
+}
+
 // --- launch announcement ---
 // Shown once per browser: closing it any way (✕, "Not now", Esc, backdrop, or
 // its own button) retires it for good. Each announcement keeps its markup in
