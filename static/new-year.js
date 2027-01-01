@@ -19,6 +19,9 @@
     [3.95, 0.50, 0.80, 0.90, "peony", RED, GOLD],
   ];
   const RISE = 0.7;          // seconds a rocket climbs before it bursts
+  const ARRIVE_AT = 0.45, ARRIVE = 1.7;   // the train pulls in
+  const FLIP_AT = 2.2;       // the sign turns to the new year
+  const DEPART_AT = 4.5, DEPART = 1.15;   // and the train pulls out
   const LEAVE_AT = 5.35;     // the veil starts to fade
   const CSS = `
 .new-year { position: fixed; inset: 0; z-index: 1000; pointer-events: none; overflow: hidden;
@@ -41,20 +44,22 @@
 .ny-face b { padding: .2em .7em; border-radius: 1em; font-size: .82em; font-weight: 700; color: #fff; }
 .ny-old b { background: var(--red); }
 .ny-new b { background: var(--green); }
-.ny-old { animation: ny-flip-out .26s ease-in 2.2s forwards; }
+.ny-old { transition: transform .26s ease-in; }
 .ny-new { position: absolute; inset: 0; transform: rotateX(90deg);
-  animation: ny-flip-in .4s cubic-bezier(.2,.9,.3,1.25) 2.46s forwards; }
+  transition: transform .4s cubic-bezier(.2,.9,.3,1.25) .26s; }
+.ny-flipped .ny-old { transform: rotateX(-90deg); }
+.ny-flipped .ny-new { transform: rotateX(0); }
 
 /* the train */
-.ny-train { position: relative; left: 50%; display: flex; align-items: flex-end; gap: .14em;
-  width: max-content; padding-bottom: .2em; align-self: flex-start;
-  transform: translateX(calc(-50% - 100vw));
-  animation: ny-arrive 1.7s cubic-bezier(.12,.72,.18,1) .45s forwards,
-    ny-depart 1.15s cubic-bezier(.55,0,.85,.35) 4.5s forwards; }
+/* the script moves the train frame by frame, and it stays out of a layer of
+   its own: phone browsers do not paint a layer that a CSS animation brings in
+   from fully off screen until it stops */
+.ny-train { position: relative; display: flex; align-items: flex-end; gap: .14em;
+  width: max-content; padding-bottom: .2em; transform: translateX(-100vw); }
 .ny-car { position: relative; display: flex; align-items: center; height: 1.7em; padding: 0 .5em;
   border-radius: .2em; color: #fff; font-weight: 800; line-height: 1; letter-spacing: -.01em;
-  background: linear-gradient(var(--brand-red) 0 80%, var(--brand-red-dark) 80%);
-  animation: ny-buff .6s ease-out 2s; }
+  background: linear-gradient(var(--brand-red) 0 80%, var(--brand-red-dark) 80%); }
+.ny-stopped .ny-car { animation: ny-buff .6s ease-out; }
 .ny-car:first-child { border-top-left-radius: .7em; }
 .ny-car.ny-lead { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 /* two bogies a car */
@@ -83,19 +88,13 @@
   animation: ny-rail .7s cubic-bezier(.2,.8,.2,1) .1s forwards; }
 
 @keyframes ny-drop { from { opacity: 0; transform: translateY(-.5em); } to { opacity: 1; transform: none; } }
-@keyframes ny-flip-out { to { transform: rotateX(-90deg); } }
-@keyframes ny-flip-in { to { transform: rotateX(0); } }
-@keyframes ny-arrive { to { transform: translateX(-50%); } }
-@keyframes ny-depart { from { transform: translateX(-50%); } to { transform: translateX(calc(-50% + 100vw)); } }
-@keyframes ny-buff { 40% { transform: translateX(var(--b)); } }
+@keyframes ny-buff { 0%, 100% { transform: translateX(0); } 40% { transform: translateX(var(--b)); } }
 @keyframes ny-rail { to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) {
-  .ny-sign, .ny-rail, .ny-car, .ny-old, .ny-new { animation: none; }
+  .ny-sign, .ny-rail, .ny-stopped .ny-car { animation: none; }
+  .ny-old, .ny-new { transition: none; }
   .ny-sign { opacity: 1; }
   .ny-rail { transform: none; }
-  .ny-old { visibility: hidden; }
-  .ny-new { transform: none; }
-  .ny-train { animation: none; transform: translateX(-50%); }
 }`;
   const NOSE = `<svg viewBox="0 0 30 34" preserveAspectRatio="none" aria-hidden="true" focusable="false">
 <path fill="var(--brand-red)" d="M0 0H8C18 0 26.5 11 29.4 24 30 26.6 30 27.2 30 27.2H0Z"/>
@@ -152,8 +151,16 @@
 
     scene.append(sign, train, make("div", "ny-rail"));
     el.append(style, canvas, make("p", "ny-sr", TEXT[lang]), scene);
-    return { el, canvas };
+    return { el, canvas, sign, train };
   }
+
+  // where the train stands at time t, in vw from its stop: hard braking in, a slow start out
+  const trainAt = (t) => {
+    if (t < ARRIVE_AT) return -100;
+    if (t < ARRIVE_AT + ARRIVE) return -100 * (1 - (t - ARRIVE_AT) / ARRIVE) ** 4;
+    if (t < DEPART_AT) return 0;
+    return 100 * Math.min(1, (t - DEPART_AT) / DEPART) ** 3;
+  };
 
   function fireworks(canvas) {
     const ctx = canvas.getContext("2d");
@@ -279,9 +286,13 @@
   }
 
   function play() {
-    const { el, canvas } = build();
+    const { el, canvas, sign, train } = build();
     document.body.append(el);
     const show = reduced ? null : fireworks(canvas);
+    if (reduced) {
+      train.style.transform = "none";
+      sign.classList.add("ny-flipped");
+    }
     let t = 0, last = 0, frame = 0, leaving = false;
 
     const leave = (fast) => {
@@ -301,7 +312,13 @@
       const dt = last ? Math.min((now - last) / 1000, 0.034) : 0;
       last = now;
       t += dt;
-      show?.step(t, dt);
+      if (show) {
+        // one clock for train, sign and fireworks, so a busy page load cannot pull them apart
+        train.style.transform = `translateX(${trainAt(t).toFixed(3)}vw)`;
+        if (t >= ARRIVE_AT + ARRIVE - 0.15) train.classList.add("ny-stopped");
+        if (t >= FLIP_AT) sign.classList.add("ny-flipped");
+        show.step(t, dt);
+      }
       if (t >= (reduced ? 3 : LEAVE_AT)) leave(false);
       if (!leaving || show) frame = requestAnimationFrame(tick);
     };

@@ -4912,7 +4912,7 @@ function renderSummary() {
 // script is only fetched while the greeting runs.
 if (!PAST_PAGE && !window.langRedirect && Date.now() < new Date(2027, 0, 7).getTime()) {
   const script = document.createElement("script");
-  script.src = "/new-year.js?v=1";
+  script.src = "/new-year.js?v=2";
   document.head.append(script);
 }
 

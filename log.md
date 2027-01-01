@@ -2651,3 +2651,13 @@ Append-only. Add new entries at the bottom with a date heading; never edit or de
 - Verified in headless Chrome against the worktree's app: DE + EN at 1280x800 and 390x844 (recorded, frames read); 60 fps with no frame over 20 ms in software rendering (measured on the night-sky version's canvas, which the train version reuses with fewer strokes); first visit (dialog first), reduced motion, click lands on the From field and dismisses, no greeting on `/entschaedigung`, no greeting and no fetch with the clock on 7 January; second load under the service worker still plays.
 - Not verified: a real phone; Safari and Firefox.
 - Open: it also plays over results opened from a shared search link until the visitor interacts. After 6 January the gate and `static/new-year.js` can be deleted.
+
+## 2027-01-01 — New Year greeting: the train did not roll in on phones
+
+- Reported by the owner on an iPhone (Safari and Chrome) minutes after the greeting went live: the rail and the fireworks showed, the train was missing, then it appeared standing at its stop mid-way; from there the rest ran.
+- Likely cause (not reproduced here): the train began fully off screen and a CSS animation moved it in; phone browsers do not paint a layer that starts outside the screen until something else forces a repaint. Desktop Chrome slides it in even with the CPU slowed 20x, and Playwright's WebKit on Linux paints it too.
+- Changed in `static/new-year.js`: the script moves the train every frame (`trainAt(t)`, `translateX` in vw, no `will-change`, so the train is painted with the overlay and has no layer of its own); the two stacked CSS animations `ny-arrive` / `ny-depart` are gone. The sign flip and the carriages' run-up are now classes (`ny-flipped`, `ny-stopped`) set from the same clock as the fireworks, so a busy page load cannot pull train, sign and fireworks apart. Reduced motion sets the final picture from the script.
+- Busters: `new-year.js?v=2`, `app.js?v=186`, `SHELL_VERSION` v153. Live pins were 185 / v152; no commit on any branch held a higher number.
+- Verified: train path frame by frame in phone-sized Chrome (about 74 frames sliding in) and in Playwright's WebKit; 60 fps with no frame over 20 ms in software rendering; first visit, reduced motion, click-through, compensation page, 7 January cut-off; DE + EN recordings at 1280x800 and 390x844.
+- Not verified: the fix on a real iPhone; the owner checks after the deploy.
+- For next time: Playwright's WebKit runs on ps083 once `libgstcodecparsers`, `libavif16`, `libgav1-1` and `libyuv0` are unpacked next to it (no sudo: `apt download` + `dpkg -x`, then a launcher that adds the folder to `LD_LIBRARY_PATH`); it does not show iOS compositor bugs.
