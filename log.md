@@ -2661,3 +2661,12 @@ Append-only. Add new entries at the bottom with a date heading; never edit or de
 - Verified: train path frame by frame in phone-sized Chrome (about 74 frames sliding in) and in Playwright's WebKit; 60 fps with no frame over 20 ms in software rendering; first visit, reduced motion, click-through, compensation page, 7 January cut-off; DE + EN recordings at 1280x800 and 390x844.
 - Not verified: the fix on a real iPhone; the owner checks after the deploy.
 - For next time: Playwright's WebKit runs on ps083 once `libgstcodecparsers`, `libavif16`, `libgav1-1` and `libyuv0` are unpacked next to it (no sudo: `apt download` + `dpkg -x`, then a launcher that adds the folder to `LD_LIBRARY_PATH`); it does not show iOS compositor bugs.
+
+## 2027-01-01 — Train lookup: bahn.de's departure board needs `ortId`
+
+- Reported by the owner: searches failing. Connection search was fine (90 of 93 `/api/journeys` calls OK in 90 min); every train lookup failed (`/api/train` 503 on all 360 calls in the same window, "bahn.de is temporarily unavailable").
+- Cause: from about 07:50 UTC on 2027-01-01 `GET /reiseloesung/abfahrten` (and `/ankuenfte`) answers 500 with an empty body when the request carries `ortExtId` without `ortId`. Date, `mitVias`, `maxVias` and `verkehrsmittel[]` make no difference; `ortId` alone turns it to 200. Same from the dev box and the production box. Not a block: a block is a 403, and `/reiseloesung/orte` and `/angebote/fahrplan` kept answering.
+- Changed: `departures()` in `app/bahn_api.py` also sends `ortId` as `A=1@L=<eva>@`. bahn.de accepts this short form and returns the same board as with the full id from `/reiseloesung/orte` (156 entries each for Frankfurt Hbf).
+- Backend only, no busters.
+- Verified: a local copy of the app with the change answered `/api/train` for ICE 514, ICE 142, ICE 73 and RE 74850 from Erfurt while production returned 503 for the same requests. From the production box, with its own code and profiles, the board request for Frankfurt, München, Erfurt and Karlsruhe-Durlach gave 500 as sent today and 200 (144 / 269 / 72 / 50 entries) with `ortId`.
+- Found, not changed: the train circuit breaker hid the cause for eight hours; a 500 on every departure-board call pages nobody, since the watchdog only pages on blocks and `/health`.

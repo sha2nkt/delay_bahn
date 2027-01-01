@@ -715,7 +715,9 @@ async def departures(ext_id: str, day: str, clock: str) -> list[dict]:
         DEPARTURES_TTL,
         lambda: _request("get", "/reiseloesung/abfahrten", source="departures",
                          breaker=_train_breaker,
-                         params={"ortExtId": ext_id, "datum": day, "zeit": clock}),
+                         # bahn.de answers 500 without ortId since 2027-01-01
+                         params={"ortExtId": ext_id, "ortId": f"A=1@L={ext_id}@",
+                                 "datum": day, "zeit": clock}),
     ))
     return data.get("entries") or []
 
