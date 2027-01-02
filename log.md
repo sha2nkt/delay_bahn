@@ -2683,3 +2683,14 @@ Append-only. Add new entries at the bottom with a date heading; never edit or de
 - Not verified: the flow in a real browser end to end; acceptance by DB.
 - Found, not fixed (owner's decision): a permission-locked ticket PDF is merged with `ignoreEncryption: true` without being decrypted, so its page comes out blank. Neither customer packet had this.
 - Production on 2 Jan: 16 claims marked sent by 15 accounts since 7 Dec, none marked paid. The three customers have not been answered; Ghostscript rewrites of two of their packets exist for a resend.
+
+## 2027-01-02 — Easy apply: packet saved in the plain file layout
+
+- Follow-up to the entry above, asked for by the owner: the packet should be readable by as many PDF readers as possible, outdated ones included.
+- Before: pdf-lib's default save writes object streams and a cross-reference stream (PDF 1.5, 2003). Readers and capture tools older than that cannot open such a file. It was also the second candidate for DB's rejections that could not be ruled out.
+- Changed: `buildPacket()` saves with `useObjectStreams: false`, which writes every object in the open and a classic `xref` table with a `trailer`. The header still says `%PDF-1.7`; pages, fonts and images are untouched.
+- Cost: the file is about 3 % larger (German form + ticket + logo: 1 309 027 → 1 343 973 bytes; English form + logo: 972 596 → 1 002 367 bytes).
+- Buster: `claim.js?v=76` (live pin was 75; no commit on any branch held a higher number). `SHELL_VERSION` stays v153.
+- Verified in Node with the shipped `pdf-lib.min.js`, the `dropTags()` function and the save options read out of `claim.js`: German form + PDF ticket + PNG and English form + PNG, each saved both ways. Plain files: no `/ObjStm`, one `xref` table, one `trailer`; pdfcpu passes, qpdf and Ghostscript (stop on warning) clean, no iText 8 warning, iText 5, PDFBox 3 and pypdf (strict) open, copy and render them; every page pixel-identical to the stream-layout save at 80 dpi, extracted text identical.
+- Not verified: a genuinely old reader (none at hand); the flow in a real browser; acceptance by DB.
+- Also today: replies to the three customers drafted (German and English) and two of their packets repaired with the live `dropTags()` for a resend; nothing sent by this session. Those two repaired files were saved before this change and still use the stream layout.

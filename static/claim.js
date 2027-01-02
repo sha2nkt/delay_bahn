@@ -1453,7 +1453,8 @@ async function buildPacket() {
   }
   doc.setTitle(DB_SUBJECT);
   dropTags(PDFLib, doc);
-  return { bytes: await doc.save(), sheets, groups };
+  // the plain file layout every reader knows, old ones and DB's mail intake included
+  return { bytes: await doc.save({ useObjectStreams: false }), sheets, groups };
 }
 
 // the frames of the documents to come, shown while the packet is built
