@@ -1328,6 +1328,41 @@ async function recordPage(PDFLib, doc) {
   line(t("recordFoot"), { muted: true, size: 9 });
 }
 
+// flatten() deletes the form fields but leaves the tag tree pointing at them, and
+// DB's mail intake rejects a file with such dead references: the tree goes as a whole
+function dropTags(PDFLib, doc) {
+  const { PDFName, PDFRef, PDFDict, PDFArray, PDFStream } = PDFLib;
+  const name = (key) => PDFName.of(key);
+  const context = doc.context;
+  doc.catalog.delete(name("StructTreeRoot"));
+  doc.catalog.delete(name("MarkInfo"));
+  doc.getPages().forEach((page) => {
+    page.node.delete(name("StructParents"));
+    const annots = page.node.Annots();
+    if (annots) annots.asArray().forEach((ref) => {
+      const annot = context.lookup(ref);
+      if (annot instanceof PDFDict) annot.delete(name("StructParent"));
+    });
+  });
+  // the tree and the leftovers of the form's earlier revisions: nothing the document still uses
+  const used = new Set();
+  const stack = [context.trailerInfo.Root, context.trailerInfo.Info];
+  while (stack.length) {
+    const value = stack.pop();
+    if (value instanceof PDFRef) {
+      if (used.has(value.tag)) continue;
+      used.add(value.tag);
+      stack.push(context.lookup(value));
+    } else if (value instanceof PDFArray) {
+      stack.push(...value.asArray());
+    } else {
+      const dict = value instanceof PDFDict ? value : value instanceof PDFStream ? value.dict : null;
+      if (dict) stack.push(...dict.values());
+    }
+  }
+  context.enumerateIndirectObjects().forEach(([ref]) => { if (!used.has(ref.tag)) context.delete(ref); });
+}
+
 async function buildPacket() {
   const { PDFLib } = await loadLibs();
   const doc = await PDFLib.PDFDocument.load(await formBytes());
@@ -1417,6 +1452,7 @@ async function buildPacket() {
     if (cost.file) await group(label, () => attach(PDFLib, doc, cost.file, sheets, label));
   }
   doc.setTitle(DB_SUBJECT);
+  dropTags(PDFLib, doc);
   return { bytes: await doc.save(), sheets, groups };
 }
 
